@@ -544,6 +544,137 @@ def get_my_workouts():
     })
 
 
+# User settings: name, contact info, reminder preferences, and password
+
+USER_INFORMATION_COLUMNS = """
+    name, email, phone, email_reminders_enabled, sms_reminders_enabled, sms_consent_at
+"""
+
+
+def user_information_json(user):
+    return {
+        "name": user["name"],
+        "email": user["email"],
+        "phone": user["phone"],
+        "email_reminders_enabled": bool(user["email_reminders_enabled"]),
+        "sms_reminders_enabled": bool(user["sms_reminders_enabled"]),
+    }
+
+
+@app.route("/get-user-information", methods=["GET"])
+def get_user_information():
+    user_id = check_auth()
+    if user_id is None:
+        return jsonify({"error": "You must be logged in"}), 401
+
+    with connect() as conn:
+        user = conn.execute(
+                f"SELECT {USER_INFORMATION_COLUMNS} FROM users WHERE user_id = ?",
+                (user_id,)).fetchone()
+
+    if user is None:
+        return jsonify({"error": "User not found"}), 404
+
+    return jsonify(user_information_json(user))
+
+
+@app.route("/change-user-information", methods=["POST"])
+def change_user_information():
+    user_id = check_auth()
+    if user_id is None:
+        return jsonify({"error": "You must be logged in"}), 401
+
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict):
+        return jsonify({"error": "Invalid user information"}), 400
+
+    try:
+        with connect() as conn:
+            current = conn.execute(f"SELECT {USER_INFORMATION_COLUMNS} FROM users WHERE user_id = ?",
+                                   (user_id,)).fetchone()
+            if current is None:
+                return jsonify({"error": "User not found"}), 404
+
+            # fields left out of the request keep their current value; empty strings clear them
+            updated = dict(current)
+            for key in ("name", "email", "phone"):
+                if key in data:
+                    if data[key] is not None and not isinstance(data[key], str):
+                        return jsonify({"error": "Invalid user information"}), 400
+                    updated[key] = (data[key] or "").strip() or None
+
+            for key in ("email_reminders_enabled", "sms_reminders_enabled"):
+                if key in data:
+                    if type(data[key]) is not bool:
+                        return jsonify({"error": "Invalid reminder setting"}), 400
+                    updated[key] = int(data[key])
+
+            if not (updated["email"] or updated["phone"]):
+                return jsonify({"error": "Keep an email or a phone number on your account"}), 400
+
+            if updated["email_reminders_enabled"] and not updated["email"]:
+                return jsonify({"error": "Email is required for email reminders to be enabled"}), 400
+
+            if updated["sms_reminders_enabled"] and not updated["phone"]:
+                return jsonify({"error": "Phone number is required for SMS reminders to be enabled"}), 400
+
+            # SMS consent is recorded when texts are turned on (or sent to a new number)
+            # and withdrawn when they are turned off
+            if not updated["sms_reminders_enabled"]:
+                updated["sms_consent_at"] = None
+            elif not current["sms_reminders_enabled"] or updated["phone"] != current["phone"]:
+                updated["sms_consent_at"] = datetime.now(timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')
+
+            conn.execute("""
+                UPDATE users
+                SET name = ?, email = ?, phone = ?,
+                    email_reminders_enabled = ?, sms_reminders_enabled = ?, sms_consent_at = ?
+                WHERE user_id = ?
+            """, (updated["name"], updated["email"], updated["phone"],
+                  updated["email_reminders_enabled"], updated["sms_reminders_enabled"],
+                  updated["sms_consent_at"], user_id))
+    except IntegrityError as e:
+        if "UNIQUE" in str(e):
+            return jsonify({"error": "Another account already uses this email or phone"}), 409
+        return jsonify({"error": "Invalid email or phone format"}), 400
+
+    return jsonify(user_information_json(updated))
+
+
+@app.route("/change-password", methods=["POST"])
+def change_password():
+    user_id = check_auth()
+    if user_id is None:
+        return jsonify({"error": "You must be logged in"}), 401
+
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict):
+        data = {}
+    current_password = data.get("current_password_hash")
+    new_password = data.get("new_password_hash")
+
+    if not (isinstance(current_password, str) and current_password
+            and isinstance(new_password, str) and new_password):
+        return jsonify({"error": "Current and new password are required"}), 400
+
+    session_token = request.cookies.get("session_token", "")
+
+    with connect() as conn:
+        user = conn.execute("SELECT password_hash FROM users WHERE user_id = ?", (user_id,)).fetchone()
+
+        if user is None or not check_password_hash(user["password_hash"], current_password):
+            return jsonify({"error": "Current password is incorrect"}), 403
+
+        conn.execute("UPDATE users SET password_hash = ? WHERE user_id = ?",
+                     (generate_password_hash(new_password, method="pbkdf2:sha256"), user_id))
+
+        # log out every other device; this session stays logged in
+        conn.execute("DELETE FROM sessions WHERE user_id = ? AND session_token != ?",
+                     (user_id, session_token))
+
+    return jsonify({"message": "Password updated"})
+
+
 @app.route("/update-schedule", methods=["POST"])
 def update_schedule():
     user_id = check_auth()

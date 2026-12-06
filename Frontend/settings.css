@@ -1,0 +1,249 @@
+body, html{
+    font-size: 100%;
+    font-family: "Helvetica", sans-serif;
+}
+body,html{
+    margin: 0;
+    padding: 0;
+    background-color: #777B7E;
+    background-image: url("images/workout-tile.png");
+    background-repeat: repeat;
+}
+
+
+/* nav bar */
+.logo{
+    height: 30px;
+}
+
+nav ul{
+    list-style: none;
+    padding: 0;
+    background: #373733;
+}
+
+nav ul li a{
+    background-color:ghostwhite;
+    text-decoration: none;
+    display: block;
+    line-height: 1.2;
+    position: relative;
+    color: transparent;
+    background-clip: text;
+}
+
+nav ul li{
+    padding: 0.8rem 1rem;
+    border-bottom: 1px solid ghostwhite;
+}
+
+nav div:first-child{
+    background: #373733;
+}
+
+nav div:first-child h1{
+    line-height: 0;
+    padding: 0.8rem 0rem;
+    text-align: center;
+}
+
+nav div:first-child h1, nav ul{
+    margin: 0;
+}
+
+@media only screen and (min-width:30em){
+    nav{
+        display: flex;
+        justify-content: space-between;
+        background: #373733;
+        align-items: center;
+    }
+
+    nav ul{
+        display: flex;
+        align-items: center;
+        background: none;
+    }
+
+    nav div:first-child h1{
+        padding: 0;
+        margin-top: 0.3rem;
+        margin-left: 0.8rem;
+    }
+
+    nav ul li{
+        padding: 0.8rem 1rem;
+        border-bottom: none;
+    }
+
+    nav ul li a::before{
+        content: attr(data-title);
+        background: linear-gradient(red,orange);
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        left: 0;
+        right: 0;
+        width: 0;
+        transition: all 0.5s ease-in-out;
+        color: transparent;
+        background-clip: text;
+        white-space: nowrap;
+    }
+
+    nav ul li a:hover::before{
+        width: 100%;
+    }
+}
+
+/* ******* */
+.header{
+    padding: 1rem;
+}
+
+.group{
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 1.25rem;
+    padding: 1rem;
+    align-items: start;
+}
+
+.settings-card{
+    background-color: white;
+    border-radius: 1.75rem;
+    padding: 1.5rem;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+    transition: box-shadow 0.2s ease;
+}
+
+.settings-card:hover{
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.12);
+}
+
+.settings-card h3{
+    margin-top: 0;
+}
+
+.card-hint{
+    color: #777;
+    font-size: 0.85rem;
+    margin-top: 0;
+}
+
+/* inputs */
+
+.input-group{
+    margin-bottom: 1rem;
+}
+
+.input-group label,
+.reminder-options legend{
+    display: block;
+    font-weight: bold;
+    font-size: 0.9rem;
+    margin-bottom: 0.4rem;
+}
+
+.input{
+    box-sizing: border-box;
+    width: 100%;
+    padding: 0.65rem;
+    font: inherit;
+    color: #292929;
+    background-color: white;
+    border: 1px solid #ccc;
+    border-radius: 0.5rem;
+}
+
+.input:focus{
+    outline: none;
+    border-color: #ff8500;
+}
+
+.input.input-error,
+.input.input-error:focus{
+    border-color: red;
+}
+
+.error-message{
+    display: block;
+    font-size: 0.85rem;
+    color: red;
+    margin-top: 0.25rem;
+}
+
+/* reminders: same pill style as the schedule day picker */
+
+.reminder-options{
+    border: none;
+    margin: 0 0 1.25rem;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.6rem;
+}
+
+.reminder-options legend{
+    padding: 0;
+}
+
+.reminder-options label{
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    background-color: #fff1df;
+    padding: 12px 18px;
+    border-radius: 12px;
+    cursor: pointer;
+}
+
+.reminder-options label:has(input:checked){
+    background-color: #ff8500;
+    color: white;
+}
+
+.reminder-options input{
+    accent-color: #ff8500;
+}
+
+/* buttons and messages */
+
+.save-button{
+    background-color: #ff8500;
+    color: white;
+    border: none;
+    border-radius: 20px;
+    padding: 12px 24px;
+    font-weight: bold;
+    cursor: pointer;
+}
+
+.save-button:hover{
+    background-color: #e67600;
+}
+
+.save-button:disabled{
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+.form-message{
+    margin-bottom: 0;
+    font-size: 0.9rem;
+    color: #777;
+}
+
+.form-message.success{
+    color: green;
+}
+
+.form-message.error{
+    color: red;
+}
+
+@media only screen and (max-width: 50em){
+    .group{
+        grid-template-columns: 1fr;
+    }
+}
