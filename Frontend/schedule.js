@@ -3,8 +3,6 @@
 // `auth` is the shared Authenticate helper from initialize.js, which loads before this file.
 // Values from the API are added with textContent, never as HTML.
 
-const CARDIO_EXERCISES = ["Treadmill Walking", "Stationary Cycling", "Jump Rope", "Jogging", "Elliptical"];
-
 // "YYYY-MM-DD" -> local date, without the UTC shift of new Date("YYYY-MM-DD")
 function parseDate(text) {
     const [year, month, day] = text.split("-").map(Number);
@@ -22,7 +20,7 @@ function formatDate(value, options) {
 }
 
 function exerciseText(exercise) {
-    if (CARDIO_EXERCISES.includes(exercise.exercise_name)) {
+    if (exercise.is_cardio) {
         return exercise.exercise_name;
     }
     return `${exercise.exercise_name} - ${exercise.sets_count} x ${exercise.repetitions_count}`;

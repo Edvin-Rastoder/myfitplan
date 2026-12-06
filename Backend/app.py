@@ -6,6 +6,7 @@ from werkzeug.security import generate_password_hash, check_password_hash
 from sqlite3 import IntegrityError
 import secrets
 import json
+import random
 from pathlib import Path
 
 exercise_file = Path(__file__).parent / "exercises.json"
@@ -21,6 +22,40 @@ beginner_exercises = [
 ]
 
 print("Beginner exercises:", len(beginner_exercises))
+
+# cardio exercises used on "Cardio" days; they are not in exercises.json
+CARDIO_EXERCISES = [
+    "Treadmill Walking",
+    "Stationary Cycling",
+    "Jump Rope",
+    "Jogging",
+    "Elliptical"
+]
+
+# random source for picking exercises; tests can seed it for deterministic plans
+exercise_rng = random.Random()
+
+
+def pick_exercise(pool, muscle, used_today, used_in_plan):
+    """Pick a random exercise for `muscle` that is not already in today's workout.
+
+    Prefers exercises not used earlier in the plan, then compound ones.
+    Returns None if nothing in the pool targets the muscle.
+    """
+    candidates = [
+        exercise for exercise in pool
+        if muscle in exercise["primaryMuscles"] and exercise["name"] not in used_today
+    ]
+    unused = [exercise for exercise in candidates if exercise["name"] not in used_in_plan]
+
+    for tier in (unused, candidates):
+        compound = [exercise for exercise in tier if exercise.get("mechanic") == "compound"]
+        if compound:
+            return exercise_rng.choice(compound)
+        if tier:
+            return exercise_rng.choice(tier)
+
+    return None
 
 app = Flask(__name__)
 
@@ -59,12 +94,14 @@ def swap_exercise():
     if type(workout_exercise_id) is not int or not isinstance(new_exercise_name, str):
         return jsonify({"error": "Invalid exercise selection"}), 400
 
+    new_is_cardio = new_exercise_name in CARDIO_EXERCISES
+
     new_exercise = next(
         (exercise for exercise in exercises if exercise["name"] == new_exercise_name),
         None
     )
 
-    if new_exercise is None:
+    if new_exercise is None and not new_is_cardio:
         return jsonify({"error": "Replacement exercise not found"}), 404
 
     with connect() as conn:
@@ -85,16 +122,22 @@ def swap_exercise():
         if current is None:
             return jsonify({"error": "Workout exercise not found"}), 404
 
-        old_exercise = next(
-            (exercise for exercise in exercises if exercise["name"] == current["exercise_name"]),
-            None
-        )
+        old_is_cardio = current["exercise_name"] in CARDIO_EXERCISES
 
-        if old_exercise is None:
-            return jsonify({"error": "Original exercise not found"}), 404
+        if old_is_cardio != new_is_cardio:
+            return jsonify({"error": "Cardio exercises can only be swapped for other cardio exercises"}), 400
 
-        if not set(old_exercise.get("primaryMuscles", [])) & set(new_exercise.get("primaryMuscles", [])):
-            return jsonify({"error": "Exercises must target the same muscle"}), 400
+        if not old_is_cardio:
+            old_exercise = next(
+                (exercise for exercise in exercises if exercise["name"] == current["exercise_name"]),
+                None
+            )
+
+            if old_exercise is None:
+                return jsonify({"error": "Original exercise not found"}), 404
+
+            if not set(old_exercise.get("primaryMuscles", [])) & set(new_exercise.get("primaryMuscles", [])):
+                return jsonify({"error": "Exercises must target the same muscle"}), 400
 
         conn.execute("""
             UPDATE workout_exercises
@@ -108,20 +151,32 @@ def swap_exercise():
 
 @app.route("/generate-workout", methods=["POST"])
 def generate_workout():
-    user_preferences = request.get_json()
-
     user_id = check_auth()
 
     if user_id is None:
         return jsonify({"error": "You must be logged in to generate a workout"}), 401
 
+    user_preferences = request.get_json(silent=True) or {}
 
-    print("Received preferences:", user_preferences)
+    if not isinstance(user_preferences, dict):
+        return jsonify({"error": "Invalid workout preferences"}), 400
 
-    goal = user_preferences["goal"]
-    experience = user_preferences["experience"]
-    workout_days = user_preferences["days"]
-    duration = user_preferences["duration"]
+    goal = user_preferences.get("goal")
+    experience = user_preferences.get("experience")
+    workout_days = user_preferences.get("days")
+    duration = user_preferences.get("duration")
+
+    if goal not in ("muscle_gain", "weight_loss", "endurance"):
+        return jsonify({"error": "Please choose a valid fitness goal."}), 400
+
+    if experience not in ("beginner", "intermediate", "advanced"):
+        return jsonify({"error": "Please choose a valid experience level."}), 400
+
+    if type(workout_days) is not int or workout_days not in (3, 5, 7):
+        return jsonify({"error": "Workout days must be 3, 5, or 7."}), 400
+
+    if type(duration) is not int or duration not in (15, 30, 45, 60):
+        return jsonify({"error": "Workout duration must be 15, 30, 45, or 60 minutes."}), 400
 
 
     if goal == "muscle_gain":
@@ -152,14 +207,6 @@ def generate_workout():
 
 
 
-    for muscle in ["quadriceps", "hamstrings", "chest", "lats"]:
-        count = sum(
-            1 for exercise in matching_exercises
-            if muscle in exercise["primaryMuscles"]
-        )
-        print(muscle, count)
-
-
     muscle_groups_by_workout = {
         "Full Body": ["quadriceps", "hamstrings", "chest", "lats"],
         "Upper": ["chest", "lats", "shoulders", "biceps", "triceps"],
@@ -168,10 +215,6 @@ def generate_workout():
         "Pull": ["lats", "lats", "shoulders", "biceps", "biceps"],
         "Legs": ["quadriceps", "quadriceps", "hamstrings", "glutes", "calves"]
     }
-    print("Full Body muscles:", muscle_groups_by_workout["Full Body"])
-
-
-    print("Matching exercises:", len(matching_exercises))
 
     workout_plan = []
 
@@ -228,21 +271,17 @@ def generate_workout():
                 "Cardio", "Full Body", "Cardio",
                 "Active Recovery", "Cardio", "Cardio", "Rest"
             ]
+
+    if not workout_plan:
+        return jsonify({"error": "No plan could be built for these choices."}), 400
                     
 
-    cardio_exercises = [
-        {"name": "Treadmill Walking"},
-        {"name": "Stationary Cycling"},
-        {"name": "Jump Rope"},
-        {"name": "Jogging"},
-        {"name": "Elliptical"}
-    ]
+    cardio_exercises = [{"name": name} for name in CARDIO_EXERCISES]
 
     weekly_workouts = []
+    used_in_plan = set()
 
     for day_number, workout_type in enumerate(workout_plan, start=1):
-        print("Day:", day_number, "Workout:", workout_type)
-
         daily_workout = {
             "day": day_number,
             "type": workout_type,
@@ -258,11 +297,10 @@ def generate_workout():
 
         
         for muscle in daily_workout["muscle_groups"]:
-            for exercise in matching_exercises:
-                if muscle in exercise["primaryMuscles"]:
-                    if exercise not in daily_workout["exercises"]:
-                        daily_workout["exercises"].append(exercise)
-                        break
+            used_today = {exercise["name"] for exercise in daily_workout["exercises"]}
+            exercise = pick_exercise(matching_exercises, muscle, used_today, used_in_plan)
+            if exercise is not None:
+                daily_workout["exercises"].append(exercise)
 
         if workout_type not in ["Rest", "Active Recovery"]:
             if duration == 15:
@@ -276,17 +314,8 @@ def generate_workout():
 
             daily_workout["exercises"] = daily_workout["exercises"][:exercise_count]
 
+        used_in_plan.update(exercise["name"] for exercise in daily_workout["exercises"])
         weekly_workouts.append(daily_workout)
-        print("Selected duration:", duration)
-
-    for day in weekly_workouts:
-        print(
-            day["day"],
-            day["type"],
-            "Exercises:",
-            len(day["exercises"])
-        )
-        
 
 
     selected_exercises = []
@@ -314,8 +343,6 @@ def generate_workout():
 
 
     if workout_plan:
-        from datetime import timedelta
-
         start_date = datetime.now().date()
         end_date = start_date + timedelta(days=6)
 
@@ -324,8 +351,6 @@ def generate_workout():
                 "INSERT INTO workout_plans (user_id, start_date, end_date, duration_minutes) VALUES (?, ?, ?, ?)",
                 (user_id, start_date.isoformat(), end_date.isoformat(), duration)
             ).lastrowid
-
-            print("Saved workout plan ID:", plan_id)
 
             for day in weekly_workouts:
                 day_id = conn.execute(
@@ -532,7 +557,10 @@ def get_my_workouts():
                 "weekday": day["weekday"],
                 "date": day_date.isoformat() if day_date and day_date <= end else None,
                 "workout_type": day["description"],  # None for days saved before types were stored
-                "exercises": [dict(exercise) for exercise in exercises]
+                "exercises": [
+                    {**dict(exercise), "is_cardio": exercise["exercise_name"] in CARDIO_EXERCISES}
+                    for exercise in exercises
+                ]
             })
 
     return jsonify({

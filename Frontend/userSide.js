@@ -131,15 +131,7 @@ document.addEventListener("DOMContentLoaded", async () => {
                 const reps = document.createElement("span");
                 reps.className = "exercise-reps";
 
-                const cardioExercises = [
-                    "Treadmill Walking",
-                    "Stationary Cycling",
-                    "Jump Rope",
-                    "Jogging",
-                    "Elliptical"
-                ];
-
-                if (cardioExercises.includes(exercise.exercise_name)) {
+                if (exercise.is_cardio) {
                     reps.textContent = data.duration_minutes
                         ? data.duration_minutes + " min"
                         : "Cardio";
