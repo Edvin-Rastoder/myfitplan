@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Settings</title>
+    <link rel="stylesheet" href="settings.css">
+    <script defer src="authenticate.js"></script>
+    <script defer src="initialize.js"></script>
+    <script defer src="hashPassword.js"></script>
+    <script defer src="settings.js"></script>
+</head>
+<body>
+    <nav>
+        <div>
+            <h1><a href="#"><img src="images/myfitplan-logo.png" alt="logo" class="logo"></a></h1>
+        </div>
+
+        <ul>
+            <li><a data-title="Dashboard" href="userSide.html">Dashboard</a></li>
+            <li><a data-title="Build Plan" href="questionnaire.html" >Build Plan</a></li>
+            <li><a data-title="Schedule" href="schedule.html" >Schedule</a></li>
+            <li><a data-title="Track Workout" href="trackworkout.html" >Track Workout</a></li>
+            <li><a data-title="History" href="history.html" >History</a></li>
+            <li><a data-title="Exercise Library" href="exerciseLibrary.html">Exercise Library</a></li>
+            <li><a data-title="Settings" href="settings.html">Settings</a></li>
+            <li><a data-title="Logout" href="index.html" class="logout">Logout</a></li>
+        </ul>
+    </nav>
+
+    <div>
+        <div class="header">
+            <h1>Settings</h1>
+            <p>Update your account details, workout reminders, and password.</p>
+        </div>
+
+        <div class="group">
+
+            <form class="settings-card" id="profile-form" novalidate>
+                <h3>Account Details</h3>
+                <p class="card-hint">Use an email, a phone number, or both. Either one can be used to log in.</p>
+
+                <div class="input-group">
+                    <label for="name">Name</label>
+                    <input type="text" id="name" class="input" placeholder="Enter your name" autocomplete="name">
+                    <span class="error-message"></span>
+                </div>
+
+                <div class="input-group">
+                    <label for="email">Email</label>
+                    <input type="email" id="email" class="input" placeholder="you@example.com" autocomplete="email">
+                    <span class="error-message"></span>
+                </div>
+
+                <div class="input-group">
+                    <label for="phone">Phone</label>
+                    <input type="tel" id="phone" class="input" placeholder="+14085551234" autocomplete="tel">
+                    <span class="error-message"></span>
+                </div>
+
+                <fieldset class="reminder-options">
+                    <legend>Workout Reminders</legend>
+                    <p class="card-hint">Reminders are sent on days your plan has a workout.</p>
+                    <label><input type="checkbox" id="email-reminders"> Email me on my workout days</label>
+                    <label><input type="checkbox" id="sms-reminders"> Text me on my workout days</label>
+                </fieldset>
+
+                <button type="submit" class="save-button">Save Changes</button>
+                <p class="form-message" id="profile-message" role="status">Loading your account details...</p>
+            </form>
+
+            <form class="settings-card" id="password-form" novalidate>
+                <h3>Change Password</h3>
+                <p class="card-hint">You will stay logged in here. Other devices will be logged out.</p>
+
+                <div class="input-group">
+                    <label for="current-password">Current Password</label>
+                    <input type="password" id="current-password" class="input" autocomplete="current-password">
+                    <span class="error-message"></span>
+                </div>
+
+                <div class="input-group">
+                    <label for="new-password">New Password</label>
+                    <input type="password" id="new-password" class="input" autocomplete="new-password">
+                    <span class="error-message"></span>
+                </div>
+
+                <div class="input-group">
+                    <label for="confirm-password">Confirm New Password</label>
+                    <input type="password" id="confirm-password" class="input" autocomplete="new-password">
+                    <span class="error-message"></span>
+                </div>
+
+                <button type="submit" class="save-button">Update Password</button>
+                <p class="form-message" id="password-message" role="status"></p>
+            </form>
+
+        </div>
+    </div>
+</body>
+</html>
