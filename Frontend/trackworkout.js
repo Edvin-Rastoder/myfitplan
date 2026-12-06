@@ -3,13 +3,6 @@
 document.addEventListener("DOMContentLoaded", async () => {
    const group = document.querySelector(".group");
    const summary = document.querySelector(".summary");
-   const cardioNames = [
-   "Treadmill Walking",
-   "Stationary Cycling",
-   "Jump Rope",
-   "Jogging",
-   "Elliptical"
-   ]; 
 
 const startButton = document.querySelector("#start-workout");
 const doneButton = summary.querySelector(".done");
@@ -91,7 +84,7 @@ startButton.addEventListener("click", () => {
            title.appendChild(heading);
            card.appendChild(title);
 
-           if (cardioNames.includes(exercise.exercise_name)) {
+           if (exercise.is_cardio) {
                totalCardio++;
                card.classList.add("cardio");
 
