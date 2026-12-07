@@ -1,4 +1,3 @@
-
 # Demo file for sending a message to the specified user's email
 # Pulls their workout infromation from the datbase
 import sys
@@ -10,8 +9,8 @@ from database.db import connect
 from reminders import (EMAIL_SUBJECT, build_email_html, build_message,
                        get_todays_exercises, load_env_file, send_email)
 
-TO_EMAIL = "onopkoiurii@gmail.com"  # who gets the email
-USER_ID = 1                         # whose workout plan to send (users.user_id)
+TO_EMAIL = ""  # who gets the email
+USER_ID = 1    # whose workout plan to send (users.user_id)
 
 
 load_env_file()
