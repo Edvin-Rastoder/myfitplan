@@ -11,10 +11,6 @@ from reminders import build_message, get_todays_exercises, load_env_file, send_s
 TO_PHONE = ""  # who gets the text, using +14085551234 format 
 USER_ID = 1    # whose workout plan to send (users.user_id)
 
-
-if "X" in TO_PHONE:
-    raise SystemExit("Set TO_PHONE at the top of this file to your phone number first.")
-
 load_env_file()
 
 with connect() as conn:
