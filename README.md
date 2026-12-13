@@ -8,6 +8,11 @@
 - Maria Belmont
 
 
+## Open Source Material
+
+### Exercise Database
+- https://github.com/yuhonas/free-exercise-db
+
 ## Start-up Instructions
 
 ### Prerequisites
