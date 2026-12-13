@@ -13,16 +13,16 @@
 
 - https://github.com/yuhonas/free-exercise-db
 
-### Internal Database
-
-- SQLite
-
 ## Extra Tools Used
 
 ### Reminder Tools
 
 - Resend (email)
 - Twilio (SMS) (https://www.twilio.com/en-us)
+
+### Internal Database
+
+- SQLite
 
 ## Start-up Instructions
 
