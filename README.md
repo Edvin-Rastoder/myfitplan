@@ -7,6 +7,10 @@
 - Iurii Onopko
 - Maria Belmont
 
+### Information
+
+- Assets folder here in the repo is under ~/Frontend/images
+
 ## Open Source Material
 
 ### Exercise Database
