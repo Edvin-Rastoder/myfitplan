@@ -1,4 +1,4 @@
-# Project myfitplan
+# Project MyFitPlan
 
 ## Team 7
 
